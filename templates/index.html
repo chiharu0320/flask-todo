@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My ToDo List</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <h1>My ToDo List 📝</h1>
+
+        <!-- STEP 1：優先度付きのタスク登録 -->
+        <form action="{{ url_for('add') }}"
+              method="post" class="add-form">
+            <input type="text" name="task"
+                   placeholder="新しいタスク" required>
+
+            <select name="priority">
+                <option value="高">高</option>
+                <option value="中" selected>中</option>
+                <option value="低">低</option>
+            </select>
+
+            <input type="hidden" name="status" value="{{ status }}">
+            <button type="submit">追加</button>
+        </form>
+
+        <!-- STEP 2：絞り込み -->
+        <nav class="filters">
+            <a href="{{ url_for('home', status='all') }}"
+               class="{{ 'selected' if status == 'all' else '' }}">
+                すべて
+            </a>
+
+            <a href="{{ url_for('home', status='active') }}"
+               class="{{ 'selected' if status == 'active' else '' }}">
+                未完了
+            </a>
+
+            <a href="{{ url_for('home', status='done') }}"
+               class="{{ 'selected' if status == 'done' else '' }}">
+                完了済み
+            </a>
+        </nav>
+
+        <!-- タスク一覧 -->
+        <ul class="todo-list">
+            {% for todo in todos %}
+            <li class="todo-item">
+
+                <!-- 通常表示 -->
+                <div class="todo-display" id="display-{{ todo.id }}">
+                    <div class="todo-info">
+                        <span class="{{ 'done' if todo.done else '' }}">
+                            {{ todo.task }}
+                        </span>
+
+                        <span class="priority priority-{{ todo.priority }}">
+                            {{ todo.priority }}
+                        </span>
+                    </div>
+
+                    <div class="actions">
+                        <form action="{{ url_for('toggle', todo_id=todo.id) }}"
+                              method="post">
+                            <input type="hidden" name="status"
+                                   value="{{ status }}">
+                            <button type="submit">
+                                {{ '未完了に戻す' if todo.done else '完了' }}
+                            </button>
+                        </form>
+
+                        <button type="button"
+                                class="edit-btn"
+                                data-id="{{ todo.id }}"
+                                onclick="showEdit(this.dataset.id)">
+                            編集
+                        </button>
+
+                        <form action="{{ url_for('delete', todo_id=todo.id) }}"
+                              method="post">
+                            <input type="hidden" name="status"
+                                   value="{{ status }}">
+                            <button type="submit" class="delete-btn">
+                                削除
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- STEP 3：編集フォーム -->
+                <form id="edit-{{ todo.id }}"
+                      class="edit-form"
+                      action="{{ url_for('edit', todo_id=todo.id) }}"
+                      method="post" hidden>
+
+                    <input type="text" name="task"
+                           value="{{ todo.task }}" required>
+
+                    <select name="priority">
+                        {% for p in ['高', '中', '低'] %}
+                        <option value="{{ p }}"
+                                {% if todo.priority == p %}selected{% endif %}>
+                            {{ p }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="hidden" name="status" value="{{ status }}">
+                    <button type="submit">保存</button>
+                    <button type="button"
+                            class="cancel-btn"
+                            data-id="{{ todo.id }}"
+                            onclick="cancelEdit(this.dataset.id)">
+                        キャンセル
+                    </button>
+                </form>
+            </li>
+            {% else %}
+            <li class="empty">該当するタスクがありません。</li>
+            {% endfor %}
+        </ul>
+    </main>
+
+    <script>
+        function showEdit(id) {
+            document.getElementById(`display-${id}`).hidden = true;
+            document.getElementById(`edit-${id}`).hidden = false;
+        }
+
+        function cancelEdit(id) {
+            const form = document.getElementById(`edit-${id}`);
+            form.reset();
+            form.hidden = true;
+            document.getElementById(`display-${id}`).hidden = false;
+        }
+    </script>
+</body>
+</html>
